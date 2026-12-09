@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-09
+
 ### Added
 
 - First version: live departure boards of UK train stations (3-letter code,
@@ -21,3 +23,6 @@ the notes of the version's GitHub Release.
 - Reads under the daily budget of the plan (30 requests a day on the free
   one): rolling 24 h counter kept in /data, active hours, interval stretched
   to fit, a reserve for the "Refresh now" and "Search" buttons.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-uk-transport/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-uk-transport/releases/tag/v0.1.1

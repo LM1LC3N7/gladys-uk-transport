@@ -6,8 +6,8 @@
     "en": "Unofficial connector: next UK trains and buses per station or stop, from TransportAPI.",
     "fr": "Connecteur non officiel : prochains trains et bus au Royaume-Uni par gare ou arrêt (TransportAPI)."
   },
-  "version": "0.1.0",
-  "docker_image": "ghcr.io/lm1lc3n7/gladys-uk-transport:0.1.0",
+  "version": "0.1.1",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-uk-transport:0.1.1",
   "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-uk-transport/main/cover.png",
   "categories": ["transport"],
