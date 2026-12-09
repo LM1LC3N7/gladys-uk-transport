@@ -79,3 +79,7 @@ app_id ... (code 'application_not_found')"}` (review r1, checked on
 - Scene triggers (departure approaching, delayed, cancelled) and a widget.
 - Stations near the house (places with lat/lon, one request on demand).
 - `to_offset` sized to the read interval when it exceeds 2 h.
+
+## Next patch
+
+Review r2 minors: test redact with a key holding %2B / +, document that a 5xx pause of a source lasts up to 6 h even after new credentials.
