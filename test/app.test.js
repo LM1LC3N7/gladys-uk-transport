@@ -113,7 +113,10 @@ test('401: refused, persisted, never sent again by itself; new credentials are t
   const h = await setup({ fs, route });
   assert.equal(sent(h), 1);
   assert.equal(status(h).connected, false);
-  assert.match(status(h).message.en, /refused the app_id \/ app_key \(HTTP 401\)/);
+  assert.match(status(h).message.en, /refused the app_id \/ app_key \(HTTP 401/);
+  assert.match(lastOf(h, 'next_departure'), /refused the app_id/, 'refused, not "not read yet"');
+  assert.match(lastOf(h, 'info'), /source: transportapi\.com/, 'attribution on "unknown" too');
+  assert.equal(fs.state().requests.length, 1, 'a refused request stays counted');
   assert.equal(lastOf(h, 'next_minutes'), UNKNOWN_MINUTES);
   await advance(h, DAY_MS);
   assert.equal(sent(h), 1, 'no automatic retry');
@@ -275,7 +278,7 @@ test('/data unreadable: 2 requests a day at most, and the file is never overwrit
   assert.equal(fs.files.get('/data/state.json'), '{"requests":[');
   assert.match(
     status(h).message.en,
-    /state file in \/data cannot be read: at most 2 requests a day/,
+    /state file in \/data cannot be read: at most 2 requests a day per start of the integration/,
   );
 });
 

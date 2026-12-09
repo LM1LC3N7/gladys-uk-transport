@@ -14,10 +14,13 @@ export function memFs(files = {}) {
     fail: {},
     /** Calls that never return: { open, writeFile }. */
     hang: {},
+    /** Calls held until a promise settles: { open, writeFile }. */
+    gate: {},
     calls: { open: 0, writeFile: 0, rename: 0 },
 
     async open(path) {
       fs.calls.open += 1;
+      if (fs.gate.open) await fs.gate.open;
       if (fs.hang.open) return never();
       if (fs.fail.open) throw errno(fs.fail.open);
       if (!fs.files.has(path)) throw errno('ENOENT');
@@ -35,6 +38,7 @@ export function memFs(files = {}) {
 
     async writeFile(path, text) {
       fs.calls.writeFile += 1;
+      if (fs.gate.writeFile) await fs.gate.writeFile;
       if (fs.hang.writeFile) return never();
       if (fs.fail.writeFile) throw errno(fs.fail.writeFile);
       fs.files.set(path, String(text));
@@ -54,4 +58,13 @@ export function memFs(files = {}) {
     },
   };
   return fs;
+}
+
+/** A gate for `fs.gate.<call>`: `{ promise, open() }`. */
+export function gate() {
+  let open;
+  const promise = new Promise((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
 }

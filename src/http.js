@@ -7,10 +7,13 @@
 // - Every request has a timeout, every body is read up to a bound, whatever
 //   its Content-Type (the real service can answer an HTML page).
 // - An answer is classified once, here (`ApiError.kind`):
-//     refused  401: the app_id / app_key are not accepted
-//     quota    403: valid credentials, usage limits of the plan exceeded
-//                   (TransportAPI documents nothing else for a 403 but an IP
-//                   allow-list or a private cluster, never wrong credentials)
+//     refused  401, or a 403 whose body says "Authorisation failed" or
+//                   "application_not_found": the app_id / app_key are not
+//                   accepted (the live service answers unknown credentials
+//                   with that 403, checked on 2026-12-09; 401 only when the
+//                   headers are missing)
+//     quota    any other 403: usage limits of the plan exceeded (or an IP
+//                   allow-list / private cluster)
 //     rate     429
 //     server   5xx
 //     client   another 4xx or 3xx (an unknown code, a malformed request)
@@ -44,11 +47,23 @@ export class ApiError extends Error {
   }
 }
 
+/** The body of the 403 TransportAPI gives to unknown credentials. */
+const CREDENTIALS_REFUSED = /Authori[sz]ation failed|application_not_found/i;
+
 /** Remove the credentials (and any app_id/app_key parameter) from a text. */
 export function redact(text, secrets = []) {
   let out = String(text ?? '');
+  // Each value as typed, and as a URL or a form would carry it; the longest
+  // first (one credential may hold the other).
+  const forms = new Set();
   for (const secret of secrets) {
-    if (secret && secret.length >= 3) out = out.split(secret).join('***');
+    if (!secret) continue;
+    forms.add(secret);
+    forms.add(encodeURIComponent(secret));
+    forms.add(new URLSearchParams({ s: secret }).toString().slice(2));
+  }
+  for (const form of [...forms].sort((a, b) => b.length - a.length)) {
+    out = out.split(form).join('***');
   }
   return out.replace(/(app_(?:id|key)=)[^&\s"'<>]*/gi, '$1***');
 }
@@ -162,7 +177,9 @@ export function createClient({
     const why = errorText(body, secrets);
     const message = `HTTP ${status}${why ? `: ${why}` : ''}`;
     const retry = retryAfterMs(response.headers.get('retry-after'), date, wallNow());
-    if (status === 401) throw new ApiError('refused', message, { status });
+    if (status === 401 || (status === 403 && CREDENTIALS_REFUSED.test(body))) {
+      throw new ApiError('refused', message, { status });
+    }
     if (status === 403) throw new ApiError('quota', message, { status, retryAfterMs: retry });
     if (status === 429) throw new ApiError('rate', message, { status, retryAfterMs: retry });
     if (status >= 500) throw new ApiError('server', message, { status, retryAfterMs: retry });

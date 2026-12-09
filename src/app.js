@@ -259,6 +259,7 @@ export class App {
     const next = normalizeConfig(raw);
     const changed =
       force || !this.configReady || JSON.stringify(next) !== JSON.stringify(this.config);
+    const newCredentials = this.configReady && credentialsOf(next) !== credentialsOf(this.config);
     this.config = next;
     this.configReady = true;
     this.budget.setLimit(next.dailyRequests);
@@ -267,8 +268,13 @@ export class App {
       this.generation += 1;
       this.client = next.credentials === 'ok' ? this.makeClient(next) : null;
       this.nextAt.clear();
-      this.failures.clear();
+      // New credentials are tried at the next tick, not an interval after
+      // the attempt the old ones made (the budget still holds).
+      if (newCredentials) this.attempts.clear();
+      // An outage stays one across a save or a reconnection: only a good read
+      // ends it (never the last reading shown again as if new).
       const keys = new Set(next.sources.map((s) => s.key));
+      for (const key of this.failures.keys()) if (!keys.has(key)) this.failures.delete(key);
       for (const key of this.readings.keys()) if (!keys.has(key)) this.readings.delete(key);
     }
     try {
@@ -606,7 +612,8 @@ export class App {
         if (lines.length === 0) return t('Nothing found.', 'Rien trouvé.');
         return t(lines.join('\n'), lines.join('\n'));
       } catch (err) {
-        // A 401 here is not a refusal of the credentials (another route).
+        // A refusal here (401, 403 "Authorisation failed") is not taken as a
+        // refusal of the credentials (another route): no pause, nothing kept.
         if (['quota', 'rate'].includes(err?.kind)) {
           this.pauses.record(
             ACCOUNT,
@@ -668,7 +675,11 @@ export class App {
         why: down.map((s) => this.failures.get(s.key)?.why).find(Boolean),
       },
       intervalMinutes: interval,
-      perDay: Math.ceil(span / interval) * Math.max(1, created.length),
+      // The automatic reads never pass the budget minus the reserve.
+      perDay: Math.min(
+        Math.ceil(span / interval) * Math.max(1, created.length),
+        Math.max(0, this.budget.limit - this.budget.reserve),
+      ),
       activeNow: inActiveHours(wall, this.config.activeFrom, this.config.activeTo),
       activeFrom: this.config.activeFrom,
       activeTo: this.config.activeTo,

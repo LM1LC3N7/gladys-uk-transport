@@ -75,22 +75,28 @@ departure times of the last reading.
 - A restart does not read again before the interval has passed since the last
   attempt.
 - If `/data` cannot be read or written, at most 2 requests per 24 h are sent
-  until it can; an unreadable file is never overwritten (a corrupt one is set
-  aside after 24 h).
+  until it can, counted in memory: that is 2 per start of the integration (a
+  container restarting in a loop sends 2 at each start). An unreadable file
+  is never overwritten (a corrupt one is set aside after 24 h).
+- The 24 h counter is kept in `/data` as dates of the host clock: if that
+  clock is set back and then forward between two starts, a few requests more
+  than the limit may leave in that day. A pause read back at a start never
+  lasts more than 6 h.
 - **Refresh now** reads every device at once, once per 15 minutes at most,
   within the budget.
 
 ## 5. Errors
 
-| Answer                          | What the integration does                                                                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 401                             | Credentials refused: no automatic request until you save other credentials; the "Refresh now" button makes one try, and a success lifts the refusal.          |
-| 403                             | The plan's usage limit: the whole account pauses (1 h, doubled up to 6 h, or the `Retry-After`).                                                              |
-| 429                             | Too fast: the whole account pauses (1 min doubled, or the `Retry-After`, 6 h at most).                                                                        |
-| 5xx, timeout, unreadable answer | That station or stop pauses (5 min, doubled up to 6 h); after 3 failures or 5 minutes it shows "Unknown" / 999 until the next good read. Other devices go on. |
-| 404, 400, 422                   | Unknown or malformed code: that device pauses 1 h (doubled).                                                                                                  |
+| Answer                                                       | What the integration does                                                                                                                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401, or 403 "Authorisation failed" / `application_not_found` | Credentials refused (TransportAPI answers unknown credentials with this 403): no automatic request until you save other credentials; the "Refresh now" button makes one try, and a success lifts the refusal. |
+| any other 403                                                | The plan's usage limit: the whole account pauses (1 h, doubled up to 6 h, or the `Retry-After`).                                                                                                              |
+| 429                                                          | Too fast: the whole account pauses (1 min doubled, or the `Retry-After`, 6 h at most).                                                                                                                        |
+| 5xx, timeout, unreadable answer                              | That station or stop pauses (5 min, doubled up to 6 h); after 3 failures or 5 minutes it shows "Unknown" / 999 until the next good read. Other devices go on.                                                 |
+| 404, 400, 422                                                | Unknown or malformed code: that device pauses 1 h (doubled).                                                                                                                                                  |
 
-A 401 to a search is not taken as a refusal of the credentials.
+A refusal (401 or that 403) to a search is not taken as a refusal of the credentials.
+An outage stays shown after a configuration save or a reconnection, until a good read.
 
 ## 6. Limits
 

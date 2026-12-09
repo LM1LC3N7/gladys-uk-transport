@@ -47,14 +47,16 @@ const integer = (value, fallback, min, max) => {
 };
 
 /**
- * A credential as typed: trimmed; one with a space or a control character
- * inside is refused (it would break the request header), never "cleaned".
+ * A credential as typed: trimmed; one with a space, a control character or
+ * anything outside printable ASCII inside is refused (a request header
+ * cannot carry it: `fetch` would throw after the request was counted),
+ * never "cleaned".
  * @returns {{ value: string, valid: boolean }}
  */
 function credential(value) {
   const text = String(value ?? '').trim();
   if (!text) return { value: '', valid: false };
-  const valid = text.length <= 128 && !/[\s\p{Cc}]/u.test(text);
+  const valid = /^[\x21-\x7e]{1,128}$/.test(text);
   return { value: valid ? text : '', valid };
 }
 

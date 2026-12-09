@@ -33,8 +33,10 @@ export function memoryLogger() {
 
 /**
  * @param {{ config?: object, start?: number, files?: object, route?: Function,
- *   created?: boolean }} options `created`: the user already created every
- *   configured device
+ *   created?: boolean, devices?: object[], waitStore?: boolean }} options
+ *   `created`: the user creates every configured device after the start;
+ *   `devices`: devices Gladys already has at the start; `waitStore: false`:
+ *   the start does not wait for /data to be read
  */
 export async function setup({
   config = {},
@@ -42,9 +44,13 @@ export async function setup({
   files = {},
   route,
   created = true,
+  devices = [],
+  waitStore = true,
   fs = memFs(files),
 } = {}) {
   const clock = testClock({ start });
+  // The wall clock can be moved on its own (`wall.shift`), the monotonic one not.
+  const wall = { shift: 0 };
   const logger = memoryLogger();
   const api = {
     // What the fake TransportAPI answers, per kind of request.
@@ -61,17 +67,17 @@ export async function setup({
       }),
   );
   const fullConfig = { app_id: APP_ID, app_key: APP_KEY, sources: 'EUS', ...config };
-  const gladys = createFakeGladys({ config: fullConfig });
+  const gladys = createFakeGladys({ config: fullConfig, devices });
   const app = new App({
     gladys,
     logger,
     fetchImpl,
     monotonic: clock.monotonic,
-    now: clock.now,
+    now: () => clock.now() + wall.shift,
     timers: clock.timers,
     fs,
   }).register();
-  await app.store.load();
+  if (waitStore) await app.store.load();
   await gladys.connect();
   await clock.advance(0);
   if (created) {
@@ -80,7 +86,7 @@ export async function setup({
     }
     await settleTicks({ app, clock });
   }
-  return { app, gladys, clock, fetchImpl, fs, logger, api };
+  return { app, gladys, clock, fetchImpl, fs, logger, api, wall };
 }
 
 /** The requests sent to TransportAPI. */

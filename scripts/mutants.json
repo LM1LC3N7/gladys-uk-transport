@@ -202,5 +202,167 @@
     "file": "src/app.js",
     "from": "this.configTimer = this.timers.setTimeout(attempt, delay);",
     "to": ""
+  },
+  {
+    "name": "r1 budget: send without waiting for the count in /data",
+    "file": "src/app.js",
+    "from": "    await this.persist({ counting: mono });\n    if (generation !== this.generation) return { skipped: 'stopped' };",
+    "to": "    this.persist({ counting: mono });\n    if (generation !== this.generation) return { skipped: 'stopped' };"
+  },
+  {
+    "name": "r1 budget: search not counted",
+    "file": "src/app.js",
+    "from": "      this.budget.reserveOne(mono);\n      await this.persist({ counting: mono });\n      try {",
+    "to": "      await this.persist({ counting: mono });\n      try {"
+  },
+  {
+    "name": "r1 budget: search without budget check",
+    "file": "src/app.js",
+    "from": "      if (!this.budget.allows('manual', mono)) {\n        return t(\n          'Daily budget used: try again later.'",
+    "to": "      if (false) {\n        return t(\n          'Daily budget used: try again later.'"
+  },
+  {
+    "name": "r1 budget: failed request given back",
+    "file": "src/app.js",
+    "from": "    let stop = false;\n    if (kind === 'refused') {",
+    "to": "    let stop = false;\n    this.budget.entries.pop();\n    if (kind === 'refused') {"
+  },
+  {
+    "name": "r1 pauses: 429/403 pause one source only",
+    "file": "src/app.js",
+    "from": "      this.pauses.record(ACCOUNT, mono, base, err.retryAfterMs);",
+    "to": "      this.pauses.record(sourceKey(source), mono, base, err.retryAfterMs);"
+  },
+  {
+    "name": "r1 pauses: not restored at start",
+    "file": "src/app.js",
+    "from": "    this.pauses.restore(data.pauses, wall, mono);",
+    "to": ""
+  },
+  {
+    "name": "r1 pauses: reason not restored at start",
+    "file": "src/app.js",
+    "from": "if (entry === 'quota' || entry === 'rate') this.pauseKinds.set(key, entry);",
+    "to": ""
+  },
+  {
+    "name": "r1 pauses: Retry-After of a 5xx ignored",
+    "file": "src/http.js",
+    "from": "if (status >= 500) throw new ApiError('server', message, { status, retryAfterMs: retry });",
+    "to": "if (status >= 500) throw new ApiError('server', message, { status });"
+  },
+  {
+    "name": "r1 refusal: fingerprint a only",
+    "file": "src/guards.js",
+    "from": "return now.a === this.stored.a && now.b === this.stored.b;",
+    "to": "return now.a === this.stored.a;"
+  },
+  {
+    "name": "r1 refusal: fingerprint b only",
+    "file": "src/guards.js",
+    "from": "return now.a === this.stored.a && now.b === this.stored.b;",
+    "to": "return now.b === this.stored.b;"
+  },
+  {
+    "name": "r1 refusal: two fingerprints of one label",
+    "file": "src/guards.js",
+    "from": "b: one('uk-transport-b')",
+    "to": "b: one('uk-transport-a')"
+  },
+  {
+    "name": "r1 redact: app_key not a secret",
+    "file": "src/http.js",
+    "from": "const secrets = [appId, appKey];",
+    "to": "const secrets = [appId];"
+  },
+  {
+    "name": "r1 redact: encoded forms not redacted",
+    "file": "src/http.js",
+    "from": "    forms.add(encodeURIComponent(secret));\n    forms.add(new URLSearchParams({ s: secret }).toString().slice(2));\n",
+    "to": ""
+  },
+  {
+    "name": "r1 redact: not longest first",
+    "file": "src/http.js",
+    "from": "[...forms].sort((a, b) => b.length - a.length)",
+    "to": "[...forms]"
+  },
+  {
+    "name": "r1 clock: age of a reading on the wall clock",
+    "file": "src/app.js",
+    "from": "const age = mono - kept.monoAt;",
+    "to": "const age = this.now() - kept.wallAt;"
+  },
+  {
+    "name": "r1 attribution: absent from \"unknown\"",
+    "file": "src/devices.js",
+    "from": "text(FEATURES.INFO, `${why} · ${ATTRIBUTION}`)",
+    "to": "text(FEATURES.INFO, why)"
+  },
+  {
+    "name": "r1 generation: not checked after the count",
+    "file": "src/app.js",
+    "from": "    await this.persist({ counting: mono });\n    if (generation !== this.generation) return { skipped: 'stopped' };",
+    "to": "    await this.persist({ counting: mono });"
+  },
+  {
+    "name": "r1 /data: first read without waiting for it",
+    "file": "src/app.js",
+    "from": "    if (this.store.state === 'pending') await this.store.load();\n    return !this.refusal.holds",
+    "to": "    return !this.refusal.holds"
+  },
+  {
+    "name": "r1 view: refusal shown as \"not read yet\"",
+    "file": "src/app.js",
+    "from": "    if (this.refusal.holds(credentialsOf(this.config), this.salt)) {\n      return { unknownWhy: WHY.refused };",
+    "to": "    if (false) {\n      return { unknownWhy: WHY.refused };"
+  },
+  {
+    "name": "r1 http: error body read past 16 KB",
+    "file": "src/http.js",
+    "from": "body = await readBounded(response, MAX_ERROR_BODY_BYTES);",
+    "to": "body = await readBounded(response, MAX_BODY_BYTES);"
+  },
+  {
+    "name": "r1 I1: 403 Authorisation failed taken as quota",
+    "file": "src/http.js",
+    "from": "(status === 403 && CREDENTIALS_REFUSED.test(body))",
+    "to": "false"
+  },
+  {
+    "name": "r1 I2: a config save clears the outage",
+    "file": "src/app.js",
+    "from": "for (const key of this.failures.keys()) if (!keys.has(key)) this.failures.delete(key);",
+    "to": "this.failures.clear();"
+  },
+  {
+    "name": "r1 M1: new credentials wait for the interval",
+    "file": "src/app.js",
+    "from": "if (newCredentials) this.attempts.clear();",
+    "to": ""
+  },
+  {
+    "name": "r1 M3: a pause past 6 h dropped at restore",
+    "file": "src/guards.js",
+    "from": "const left = Math.min(PAUSE_MAX_MS, Number(entry?.until) - wallNow);",
+    "to": "const left = Number(entry?.until) - wallNow;\n      if (left > PAUSE_MAX_MS) continue;"
+  },
+  {
+    "name": "r1 M5: status announces more than the budget",
+    "file": "src/app.js",
+    "from": "        Math.max(0, this.budget.limit - this.budget.reserve),\n",
+    "to": "        Infinity,\n"
+  },
+  {
+    "name": "r1 M6: non-ASCII credential accepted",
+    "file": "src/config.js",
+    "from": "const valid = /^[\\x21-\\x7e]{1,128}$/.test(text);",
+    "to": "const valid = text.length <= 128 && !/[\\s\\p{Cc}]/u.test(text);"
+  },
+  {
+    "name": "r1 M2: status says a day, not per start",
+    "file": "src/status.js",
+    "from": "at most 2 requests a day per start of the integration until it can.",
+    "to": "at most 2 requests a day until it can."
   }
 ]

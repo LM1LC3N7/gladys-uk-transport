@@ -74,6 +74,10 @@ test('the credentials: both needed, no space nor control character inside', () =
     normalizeConfig({ app_id: `i${String.fromCharCode(13)}x`, app_key: 'k' }).credentials,
     'invalid',
   );
+  // Outside printable ASCII: a request header cannot carry it.
+  for (const key of ['k\u20acy', 'caf\u00e9', 'k\u00a0y', 'k\u200by']) {
+    assert.equal(normalizeConfig({ app_id: 'i', app_key: key }).credentials, 'invalid', key);
+  }
   const ok = normalizeConfig({ app_id: ' i ', app_key: 'k' });
   assert.equal(ok.credentials, 'ok');
   assert.equal(credentialsOf(ok), 'i\nk');

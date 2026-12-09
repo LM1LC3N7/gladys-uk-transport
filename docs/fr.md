@@ -77,22 +77,29 @@ partir des heures de départ de la dernière lecture.
 - Un redémarrage ne relit pas avant la fin de l'intervalle depuis le dernier
   essai.
 - Si `/data` est illisible ou non inscriptible, 2 requêtes par 24 h au plus
-  partent en attendant ; un fichier illisible n'est jamais écrasé (un fichier
-  corrompu est mis de côté après 24 h).
+  partent en attendant, comptées en mémoire : soit 2 par démarrage de
+  l'intégration (un conteneur qui redémarre en boucle en envoie 2 à chaque
+  démarrage). Un fichier illisible n'est jamais écrasé (un fichier corrompu
+  est mis de côté après 24 h).
+- Le compteur de 24 h est gardé dans `/data` en dates de l'horloge de l'hôte :
+  si cette horloge recule puis revient à l'heure entre deux démarrages,
+  quelques requêtes de plus que la limite peuvent partir ce jour-là. Une
+  pause relue au démarrage ne dure jamais plus de 6 h.
 - **Actualiser** lit tous les appareils d'un coup, une fois par 15 minutes au
   plus, dans le budget.
 
 ## 5. Erreurs
 
-| Réponse                               | Ce que fait l'intégration                                                                                                                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 401                                   | Identifiants refusés : aucune requête automatique tant que vous n'en enregistrez pas d'autres ; le bouton « Actualiser » fait un essai, et un succès lève le refus.                                    |
-| 403                                   | Limite de l'offre : tout le compte se met en pause (1 h, doublée jusqu'à 6 h, ou le `Retry-After`).                                                                                                    |
-| 429                                   | Trop rapide : tout le compte se met en pause (1 min doublée, ou le `Retry-After`, 6 h au plus).                                                                                                        |
-| 5xx, délai dépassé, réponse illisible | Cette gare ou cet arrêt se met en pause (5 min, doublées jusqu'à 6 h) ; après 3 échecs ou 5 minutes, il affiche « Inconnu » / 999 jusqu'à la prochaine bonne lecture. Les autres appareils continuent. |
-| 404, 400, 422                         | Code inconnu ou mal formé : cet appareil se met en pause 1 h (doublée).                                                                                                                                |
+| Réponse                                                        | Ce que fait l'intégration                                                                                                                                                                                                    |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401, ou 403 « Authorisation failed » / `application_not_found` | Identifiants refusés (TransportAPI répond ce 403 à des identifiants inconnus) : aucune requête automatique tant que vous n'en enregistrez pas d'autres ; le bouton « Actualiser » fait un essai, et un succès lève le refus. |
+| tout autre 403                                                 | Limite de l'offre : tout le compte se met en pause (1 h, doublée jusqu'à 6 h, ou le `Retry-After`).                                                                                                                          |
+| 429                                                            | Trop rapide : tout le compte se met en pause (1 min doublée, ou le `Retry-After`, 6 h au plus).                                                                                                                              |
+| 5xx, délai dépassé, réponse illisible                          | Cette gare ou cet arrêt se met en pause (5 min, doublées jusqu'à 6 h) ; après 3 échecs ou 5 minutes, il affiche « Inconnu » / 999 jusqu'à la prochaine bonne lecture. Les autres appareils continuent.                       |
+| 404, 400, 422                                                  | Code inconnu ou mal formé : cet appareil se met en pause 1 h (doublée).                                                                                                                                                      |
 
-Un 401 lors d'une recherche n'est pas pris pour un refus des identifiants.
+Un refus (401 ou ce 403) lors d'une recherche n'est pas pris pour un refus des identifiants.
+Une panne reste affichée après un enregistrement de la configuration ou une reconnexion, jusqu'à une bonne lecture.
 
 ## 6. Limites
 

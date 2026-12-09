@@ -82,7 +82,11 @@ test('pauses grow, keep Retry-After, stop at 6 h', () => {
   );
   assert.equal(back.left('a', 0), 20_000);
   assert.equal(back.left('old', 0), 0);
-  assert.equal(back.left('far', 0), 0, 'a pause past 6 h is an edited file or a clock set back');
+  assert.equal(
+    back.left('far', 0),
+    PAUSE_MAX_MS,
+    'a pause past 6 h (a clock set back, an edit) is kept at 6 h, never dropped',
+  );
 });
 
 test('refusal: exact in memory, two fingerprints across a restart', () => {
@@ -121,4 +125,26 @@ test('new credentials whose two fingerprints coincide are still tried in this pr
   const restarted = new Refusal();
   restarted.restore(refusal.serialize());
   assert.equal(restarted.holds(twin, salt), true);
+});
+
+test('across a restart both fingerprints must match: one alone never holds new credentials', () => {
+  const salt = '00112233445566778899aabbccddeeff';
+  const bad = 'id\nrefused-key';
+  const target = fingerprints(salt, bad);
+  const restarted = new Refusal();
+  const saved = new Refusal();
+  saved.refuse(bad, salt);
+  restarted.restore(saved.serialize());
+  assert.equal(restarted.holds(bad, salt), true);
+  let sameA = null;
+  let sameB = null;
+  for (let i = 0; i < 200_000 && (sameA === null || sameB === null); i += 1) {
+    const candidate = `id\nkey-${i}`;
+    const fp = fingerprints(salt, candidate);
+    if (sameA === null && fp.a === target.a && fp.b !== target.b) sameA = candidate;
+    if (sameB === null && fp.b === target.b && fp.a !== target.a) sameB = candidate;
+  }
+  assert.ok(sameA && sameB, 'both coincidences exist within the bound (two different labels)');
+  assert.equal(restarted.holds(sameA, salt), false, 'fingerprint a alone');
+  assert.equal(restarted.holds(sameB, salt), false, 'fingerprint b alone');
 });

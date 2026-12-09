@@ -48,8 +48,8 @@ export function describeStatus(s) {
   if (s.refused) {
     return say(
       false,
-      'TransportAPI refused the app_id / app_key (HTTP 401). Check them in your TransportAPI account and save them again: nothing is sent until then (the "Refresh now" button tries once).',
-      'TransportAPI a refusé l’app_id / app_key (HTTP 401). Vérifiez-les dans votre compte TransportAPI et enregistrez-les à nouveau : rien n’est envoyé d’ici là (le bouton « Actualiser » fait un essai).',
+      'TransportAPI refused the app_id / app_key (HTTP 401, or 403 "Authorisation failed"). Check them in your TransportAPI account and save them again: nothing is sent until then (the "Refresh now" button tries once).',
+      'TransportAPI a refusé l’app_id / app_key (HTTP 401, ou 403 « Authorisation failed »). Vérifiez-les dans votre compte TransportAPI et enregistrez-les à nouveau : rien n’est envoyé d’ici là (le bouton « Actualiser » fait un essai).',
     );
   }
   const notes = { en: [], fr: [] };
@@ -68,8 +68,8 @@ export function describeStatus(s) {
   }
   if (s.storeState !== 'ok') {
     note(
-      'The state file in /data cannot be read: at most 2 requests a day until it can.',
-      'Le fichier d’état de /data est illisible : 2 requêtes par jour au plus en attendant.',
+      'The state file in /data cannot be read: at most 2 requests a day per start of the integration until it can.',
+      'Le fichier d’état de /data est illisible : 2 requêtes par jour et par démarrage de l’intégration au plus en attendant.',
     );
   }
   const tail = (lang) => (notes[lang].length ? ` ${notes[lang].join(' ')}` : '');

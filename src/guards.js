@@ -9,7 +9,7 @@
 //   failed), at most FALLBACK_BUDGET requests per 24 h.
 // - Pauses: after a 403/429/5xx/timeout, the account or the source is left
 //   alone for a growing while (never shorter than its Retry-After, 6 h max).
-// - Refusal: credentials refused by a 401 are not sent again by the automatic
+// - Refusal: credentials refused (401, 403 "Authorisation failed") are not sent again by the automatic
 //   reads. In this process, the refused value itself is kept (memory only)
 //   and compared exactly; across a restart, two 8-bit fingerprints of
 //   different labels (salted HMAC) are compared, so new credentials are
@@ -152,10 +152,11 @@ export class Pauses {
   restore(saved, wallNow, monoNow) {
     if (saved === null || typeof saved !== 'object') return;
     for (const [key, entry] of Object.entries(saved).slice(0, 100)) {
-      const left = Number(entry?.until) - wallNow;
+      // A pause past its longest possible end (a wall clock set back since it
+      // was saved, an edit) is kept at its longest, never dropped.
+      const left = Math.min(PAUSE_MAX_MS, Number(entry?.until) - wallNow);
       const failures = Number(entry?.failures);
-      // A pause past its longest possible end: a clock set back, an edit.
-      if (!Number.isFinite(left) || left <= 0 || left > PAUSE_MAX_MS) continue;
+      if (!Number.isFinite(left) || left <= 0) continue;
       if (!Number.isInteger(failures) || failures < 1 || failures > 64) continue;
       const current = this.map.get(key);
       if (!current || current.until < monoNow + left) {

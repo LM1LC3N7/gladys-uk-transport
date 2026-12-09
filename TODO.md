@@ -31,8 +31,13 @@
 - **Refresh button**: reads now (bypasses the interval on purpose: it is the
   capped "actualiser" of the brief), once per 15 min, within the budget and
   the pauses; with refused credentials, one request only.
-- **403 = plan limit, not a refusal**: TransportAPI documents a 403 as usage
-  limits exceeded (or IP allow-list / private cluster). It pauses the whole
+- **403: a refusal or the plan limit**: the live service answers unknown
+  credentials with `403 {"error":"Authorisation failed for app_key xxx and
+app_id ... (code 'application_not_found')"}` (review r1, checked on
+  2026-12-09; 401 only without the headers). Such a body is a refusal (same
+  path as 401: persisted fingerprints, one try per button, new credentials
+  always tried). Any other 403 is the plan limit: TransportAPI documents it
+  as usage limits exceeded (or IP allow-list / private cluster). It pauses the whole
   account (1 h doubled), like 429 (1 min doubled, Retry-After kept), since
   the quota is per account. 5xx, timeouts, unreadable answers pause one
   source (5 min doubled); 4xx (404/400/422) pause one source 1 h doubled.
@@ -65,7 +70,8 @@
 - Never run against the real TransportAPI (no account): the fake server
   follows the OpenAPI document and its examples. To check with a real key:
   that the headers authentication works on the three endpoints, the exact
-  403/429 bodies and whether 429 carries Retry-After, the bus grouping of
+  quota 403 and 429 bodies (the 403 of unknown credentials was seen by
+  the review r1) and whether 429 carries Retry-After, the bus grouping of
   `departures`, `request_time` format, and whether a hit is counted on a 4xx.
 
 ## Ideas (later milestones)

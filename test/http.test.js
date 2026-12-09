@@ -30,7 +30,7 @@ test('the credentials travel in headers, never in the URL; redirects are not fol
   assert.equal(request.redirect, 'manual');
 });
 
-test('every status is classified; 401 only is a refusal of the credentials', async () => {
+test('every status is classified; 401 and a 403 "Authorisation failed" refuse the credentials', async () => {
   const cases = [
     [401, 'refused'],
     [403, 'quota'],
@@ -105,4 +105,51 @@ test('places: the query is encoded, limited to stations and stops', async () => 
     fetchImpl.requests[0].url,
     /places\.json\?query=King%E2%80%99s\+Cross\+%26\+co&type=train_station%2Cbus_stop&limit=10$/,
   );
+});
+
+test('403: "Authorisation failed" / application_not_found = refused, any other 403 = quota', async () => {
+  const live = {
+    error: `Authorisation failed for app_key xxx and app_id ${APP_ID} with error 'application with id="xxx" was not found' (code 'application_not_found')`,
+  };
+  const bodies = [
+    [live, 'refused'],
+    ['<html>Authorisation failed</html>', 'refused'],
+    [{ error: "(code 'application_not_found')" }, 'refused'],
+    [{ error: 'usage limits are exceeded' }, 'quota'],
+    ['', 'quota'],
+  ];
+  for (const [body, kind] of bodies) {
+    const { api } = client(() => ({ status: 403, body }));
+    await assert.rejects(api.departures(EUS), (err) => {
+      assert.equal(err.kind, kind, JSON.stringify(body));
+      assert.ok(!err.message.includes(APP_ID), 'the repeated app_id is redacted');
+      return true;
+    });
+  }
+});
+
+test('the Retry-After of a 5xx is kept', async () => {
+  const { api } = client(() => ({ status: 503, body: 'x', headers: { 'retry-after': '600' } }));
+  await assert.rejects(api.departures(EUS), { kind: 'server', retryAfterMs: 600_000 });
+});
+
+test('the credentials are redacted as they are, encoded, and however short', async () => {
+  const { api } = client(() => ({ status: 500, body: `the key ${APP_KEY} and ${APP_ID}` }));
+  await assert.rejects(api.departures(EUS), (err) => {
+    assert.equal(err.message, 'HTTP 500: the key *** and ***');
+    return true;
+  });
+  const secret = 'ab+c/d=e';
+  const text = `q=${encodeURIComponent(secret)}&f=${new URLSearchParams({ s: secret }).toString()}`;
+  const out = redact(text, [secret]);
+  assert.ok(!out.includes('%2B') && !out.includes('ab+c'), out);
+  assert.equal(redact('id ab here', ['ab']), 'id *** here');
+});
+
+test('an error body is read up to 16 KB only', async () => {
+  const { api } = client(() => ({ status: 500, body: 'x'.repeat(20 * 1024) }));
+  await assert.rejects(api.departures(EUS), (err) => {
+    assert.equal(err.message, 'HTTP 500');
+    return true;
+  });
 });
