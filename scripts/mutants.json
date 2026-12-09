@@ -1,0 +1,206 @@
+[
+  {
+    "name": "budget: auto reads use the reserve",
+    "file": "src/guards.js",
+    "from": "const cap = kind === 'auto' ? this.limit - this.reserve : this.limit;\n    return",
+    "to": "const cap = this.limit;\n    return"
+  },
+  {
+    "name": "budget: no fallback limit",
+    "file": "src/guards.js",
+    "from": "if (this.degraded && this.fallback.length >= FALLBACK_BUDGET) return false;",
+    "to": ""
+  },
+  {
+    "name": "budget: not rolling",
+    "file": "src/guards.js",
+    "from": "this.entries = this.entries.filter((t) => mono - t < DAY_MS);",
+    "to": "this.entries = this.entries.filter((t) => mono - t < DAY_MS / 24);"
+  },
+  {
+    "name": "budget: a future /data date dropped",
+    "file": "src/guards.js",
+    "from": "return monoNow - Math.max(0, wallNow - wall);",
+    "to": "return monoNow - (wallNow - wall);"
+  },
+  {
+    "name": "budget: a failed save does not degrade",
+    "file": "src/app.js",
+    "from": "this.budget.setDegraded(!saved, this.monotonic(), { counting });",
+    "to": "this.budget.setDegraded(false, this.monotonic(), { counting });"
+  },
+  {
+    "name": "budget: request not counted before it leaves",
+    "file": "src/app.js",
+    "from": "    this.budget.reserveOne(mono);\n    this.attempts.set(source.key, mono);",
+    "to": "    this.attempts.set(source.key, mono);"
+  },
+  {
+    "name": "budget: not checked",
+    "file": "src/app.js",
+    "from": "if (!this.budget.allows(kind, mono)) return { skipped: 'budget', stop: true };",
+    "to": ""
+  },
+  {
+    "name": "pause: account pause ignored",
+    "file": "src/app.js",
+    "from": "if (this.pauses.left(ACCOUNT, mono) > 0) return { skipped: 'paused', stop: true };",
+    "to": ""
+  },
+  {
+    "name": "pause: source pause ignored",
+    "file": "src/app.js",
+    "from": "if (this.pauses.left(sourceKey(source), mono) > 0) return { skipped: 'paused' };",
+    "to": ""
+  },
+  {
+    "name": "pause: Retry-After ignored",
+    "file": "src/guards.js",
+    "from": "return Math.min(PAUSE_MAX_MS, Math.max(growing, asked ?? 0));",
+    "to": "return Math.min(PAUSE_MAX_MS, growing);"
+  },
+  {
+    "name": "pause: no 6 h cap",
+    "file": "src/guards.js",
+    "from": "return Math.min(PAUSE_MAX_MS, Math.max(growing, asked ?? 0));",
+    "to": "return Math.max(growing, asked ?? 0);"
+  },
+  {
+    "name": "pause: does not grow",
+    "file": "src/guards.js",
+    "from": "const growing = base * 2 ** Math.min(",
+    "to": "const growing = base * 1 ** Math.min("
+  },
+  {
+    "name": "pause: 404 paused like a 5xx",
+    "file": "src/app.js",
+    "from": "const base = kind === 'client' ? PAUSE_CLIENT_MS : PAUSE_SERVER_MS;",
+    "to": "const base = PAUSE_SERVER_MS;"
+  },
+  {
+    "name": "refusal: refused credentials read again",
+    "file": "src/app.js",
+    "from": "return !this.refusal.holds(creds, this.salt);",
+    "to": "return true;"
+  },
+  {
+    "name": "refusal: fingerprints only in memory",
+    "file": "src/guards.js",
+    "from": "if (this.value !== null) return this.value === credentials;",
+    "to": ""
+  },
+  {
+    "name": "refusal: 401 not a refusal",
+    "file": "src/app.js",
+    "from": "      this.refusal.refuse(creds, this.salt);\n      stop = true;",
+    "to": "      stop = true;"
+  },
+  {
+    "name": "refusal: not lifted by a success",
+    "file": "src/app.js",
+    "from": "      this.refusal.clear();\n",
+    "to": "\n"
+  },
+  {
+    "name": "refusal: refresh button retries all while refused",
+    "file": "src/app.js",
+    "from": "for (const source of refused ? sources.slice(0, 1) : sources) {",
+    "to": "for (const source of sources) {"
+  },
+  {
+    "name": "http: 403 read as a refusal",
+    "file": "src/http.js",
+    "from": "if (status === 401) throw",
+    "to": "if (status === 401 || status === 403) throw"
+  },
+  {
+    "name": "http: redirect followed",
+    "file": "src/http.js",
+    "from": "redirect: 'manual',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "http: body unbounded",
+    "file": "src/http.js",
+    "from": "if (size > maxBytes) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "http: credentials not redacted",
+    "file": "src/http.js",
+    "from": "return redact(message.replace(",
+    "to": "return (message.replace("
+  },
+  {
+    "name": "schedule: restart forgets the last attempt",
+    "file": "src/app.js",
+    "from": "if (!(this.attempts.get(key) > at)) this.attempts.set(key, at);",
+    "to": ""
+  },
+  {
+    "name": "schedule: active hours ignored",
+    "file": "src/app.js",
+    "from": "if (!inActiveHours(this.now(), this.config.activeFrom, this.config.activeTo)) return false;",
+    "to": ""
+  },
+  {
+    "name": "schedule: interval not stretched",
+    "file": "src/app.js",
+    "from": "return Math.max(this.config.refreshMinutes, Math.ceil((span * n) / auto));",
+    "to": "return this.config.refreshMinutes;"
+  },
+  {
+    "name": "schedule: manual refresh not capped",
+    "file": "src/app.js",
+    "from": "    if (wait > 0) {\n      const minutes",
+    "to": "    if (false) {\n      const minutes"
+  },
+  {
+    "name": "schedule: stale generation result kept",
+    "file": "src/app.js",
+    "from": "      const reading = readingOf(source, json, date);\n      if (generation !== this.generation) return { skipped: 'stopped' };",
+    "to": "      const reading = readingOf(source, json, date);"
+  },
+  {
+    "name": "outage: never declared",
+    "file": "src/app.js",
+    "from": "return entry.count >= OUTAGE_AFTER_FAILURES || mono - entry.since >= OUTAGE_AFTER_MS;",
+    "to": "return false;"
+  },
+  {
+    "name": "states: unknown delay published as 0",
+    "file": "src/devices.js",
+    "from": "const delay = next.delay === null ? UNKNOWN_MINUTES :",
+    "to": "const delay = next.delay === null ? 0 :"
+  },
+  {
+    "name": "states: stale reading shown",
+    "file": "src/app.js",
+    "from": "if (age > STALE_AFTER_MS) return { unknownWhy: WHY.stale };",
+    "to": ""
+  },
+  {
+    "name": "store: unreadable file overwritten",
+    "file": "src/store.js",
+    "from": "if (this.state !== 'ok' || this.stopped) return Promise.resolve(false);",
+    "to": "if (this.stopped) return Promise.resolve(false);"
+  },
+  {
+    "name": "store: EACCES read as empty",
+    "file": "src/store.js",
+    "from": "if (err?.code === 'ENOENT') return this.loaded({});",
+    "to": "if (err?.code === 'ENOENT' || err?.code === 'EACCES') return this.loaded({});"
+  },
+  {
+    "name": "model: train day roll lost",
+    "file": "src/model.js",
+    "from": "return londonToUtc(shiftDate(date, 1), time);",
+    "to": "return at;"
+  },
+  {
+    "name": "config: getConfig not retried",
+    "file": "src/app.js",
+    "from": "this.configTimer = this.timers.setTimeout(attempt, delay);",
+    "to": ""
+  }
+]

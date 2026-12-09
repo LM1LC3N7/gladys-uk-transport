@@ -1,61 +1,101 @@
-# Demo Devices Template
+# UK Transport for Gladys (unofficial)
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Live departures of UK train stations and bus stops in Gladys, from
+[TransportAPI](https://developer.transportapi.com/), with your own free
+account.
 
-## What you get
+> Unofficial integration, not affiliated with nor endorsed by TransportAPI
+> (Placr Ltd) nor by any train or bus operator. TransportAPI is a trade name
+> of Placr Ltd. Data: source: transportapi.com, and the sources credited on
+> its [Credits page](https://www.transportapi.com/credits/).
+>
+> Never tested with a real TransportAPI account: developed and tested against
+> a local fake server built from TransportAPI's public documentation.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## 1. Get your keys
 
-## Configuration
+1. Create a free account at
+   [developer.transportapi.com](https://developer.transportapi.com/signup).
+2. Open your application and copy its **app_id** and **app_key**.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+The free plan allows **30 requests a day**. Each watched station or stop costs
+one request per read, and so does each search.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## 2. Configure
 
-## Actions
+| Field                     | Meaning                                                                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| app_id, app_key           | Your TransportAPI credentials. The app_key is kept by Gladys in its database, never shown again, sent only to TransportAPI (in a request header, never in a URL). |
+| Stations and stops        | Up to 5, separated by commas (see below).                                                                                                                         |
+| Departures listed         | 1 to 5 departures in the "Next departures" text.                                                                                                                  |
+| Shortest refresh interval | 60 min by default; stretched so the day fits in the budget.                                                                                                       |
+| Requests allowed per day  | 30 on the free plan; raise it only if your plan allows more.                                                                                                      |
+| Active from / until       | UK hours with automatic reads (6 to 23 by default; 22 to 6 runs past midnight).                                                                                   |
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+Entries of the stations and stops field:
 
-## Scenes
+- `EUS`: London Euston, all trains (a 3-letter station code);
+- `EUS@MAN`: trains from Euston calling at Manchester Piccadilly;
+- `bus:490000077E`: one bus stop (its ATCO code);
+- `bus:490000077E@73|N73`: only lines 73 and N73;
+- `EUS@MAN:Commute`: the text after the last `:` names the device.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+The **Search a station or stop** button lists the matching codes (one
+request; once a minute at most).
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+Save, then open the **Discover** tab and add the devices.
 
-## Dashboard
+## 3. Devices
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+| Feature                    | Value                                                         |
+| -------------------------- | ------------------------------------------------------------- |
+| Next departure (min)       | Minutes before the next departure not cancelled.              |
+| Next departure delay (min) | Its delay (negative: early).                                  |
+| Next departure             | Time, line or operator, destination, platform, expected time. |
+| Next departures            | The next departures, cancelled ones marked.                   |
+| Data                       | When the board was read (UK time) and the attribution.        |
 
-## Troubleshooting
+**999 means unknown**: no reading yet, credentials refused, the source in
+outage, a reading older than 6 h, or no departure left in the last reading;
+the texts say which. A delay is 999 when the board has no real-time
+information for that departure (it is never shown as 0).
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The countdown moves every minute without any request: it is computed from the
+departure times of the last reading.
+
+## 4. The daily budget
+
+- Every request (reads, searches, failures, timeouts) is counted over a
+  rolling 24 h in `/data`, before it leaves, and is never given back.
+- Automatic reads stop 4 requests short of the daily limit (fewer under a limit
+  of 20, none under 5): that reserve is left to the buttons.
+- The interval of each device is the configured one, stretched so that all
+  the devices, read over the active hours, fit: with 30 a day, 6 to 23, one
+  device is read every 60 min, two every 79 min, three every 118 min.
+- A restart does not read again before the interval has passed since the last
+  attempt.
+- If `/data` cannot be read or written, at most 2 requests per 24 h are sent
+  until it can; an unreadable file is never overwritten (a corrupt one is set
+  aside after 24 h).
+- **Refresh now** reads every device at once, once per 15 minutes at most,
+  within the budget.
+
+## 5. Errors
+
+| Answer                          | What the integration does                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401                             | Credentials refused: no automatic request until you save other credentials; the "Refresh now" button makes one try, and a success lifts the refusal.          |
+| 403                             | The plan's usage limit: the whole account pauses (1 h, doubled up to 6 h, or the `Retry-After`).                                                              |
+| 429                             | Too fast: the whole account pauses (1 min doubled, or the `Retry-After`, 6 h at most).                                                                        |
+| 5xx, timeout, unreadable answer | That station or stop pauses (5 min, doubled up to 6 h); after 3 failures or 5 minutes it shows "Unknown" / 999 until the next good read. Other devices go on. |
+| 404, 400, 422                   | Unknown or malformed code: that device pauses 1 h (doubled).                                                                                                  |
+
+A 401 to a search is not taken as a refusal of the credentials.
+
+## 6. Limits
+
+- Times are UK local time.
+- Trains: one calling point per entry. Buses: lines filter on the line name.
+- Departures beyond the 2-hour window of TransportAPI are not listed.
+- TransportAPI may change or end its free plan (30 days' notice in its
+  terms).

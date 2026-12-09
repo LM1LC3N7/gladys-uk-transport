@@ -1,177 +1,241 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "UK Transport",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial connector: next UK trains and buses per station or stop, from TransportAPI.",
+    "fr": "Connecteur non officiel : prochains trains et bus au Royaume-Uni par gare ou arrêt (TransportAPI)."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-uk-transport:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-uk-transport/main/cover.png",
+  "categories": ["transport"],
+  "countries": ["GB"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "UK trains and buses in Gladys",
+        "fr": "Trains et bus du Royaume-Uni dans Gladys"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial connector, not affiliated with nor endorsed by TransportAPI (Placr Ltd). It reads the live departure boards of the UK train stations and bus stops you choose, with your own free TransportAPI account (app_id and app_key). The free plan allows 30 requests a day: each watched station or stop costs one request per read, so they are read about once an hour, only during the active hours, and the \"Refresh now\" button keeps a small reserve. Data: source: transportapi.com (and the sources credited on its Credits page).",
+        "fr": "Connecteur non officiel, sans lien avec TransportAPI (Placr Ltd) ni approuvé par lui. Il lit les tableaux de départs en direct des gares et arrêts de bus du Royaume-Uni que vous choisissez, avec votre propre compte TransportAPI gratuit (app_id et app_key). L’offre gratuite permet 30 requêtes par jour : chaque gare ou arrêt suivi coûte une requête par lecture, ils sont donc lus environ une fois par heure, seulement pendant les heures actives, et le bouton « Actualiser » garde une petite réserve. Données : source: transportapi.com (et les sources citées sur sa page Credits)."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://developer.transportapi.com/signup",
+          "label": {
+            "en": "Create a free TransportAPI account",
+            "fr": "Créer un compte TransportAPI gratuit"
+          }
+        },
+        {
+          "url": "https://www.transportapi.com/terms/",
+          "label": {
+            "en": "TransportAPI terms",
+            "fr": "Conditions de TransportAPI"
+          }
+        },
+        {
+          "url": "https://www.transportapi.com/credits/",
+          "label": {
+            "en": "Data credits",
+            "fr": "Crédits des données"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-uk-transport/blob/main/docs/fr.md",
+          "label": {
+            "en": "Guide (French)",
+            "fr": "Guide (français)"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-uk-transport/blob/main/docs/en.md",
+          "label": {
+            "en": "Guide (English)",
+            "fr": "Guide (anglais)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "app_id",
+      "type": "string",
+      "label": {
+        "en": "TransportAPI app_id",
+        "fr": "app_id TransportAPI"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "From your TransportAPI account (Applications page).",
+        "fr": "Depuis votre compte TransportAPI (page Applications)."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "app_key",
+      "type": "secret",
+      "label": {
+        "en": "TransportAPI app_key",
+        "fr": "app_key TransportAPI"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Kept by Gladys in its database, never shown again, sent only to TransportAPI.",
+        "fr": "Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à TransportAPI."
+      },
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "sources",
+      "type": "string",
+      "label": {
+        "en": "Stations and stops to watch (5 at most)",
+        "fr": "Gares et arrêts à suivre (5 au plus)"
+      },
+      "description": {
+        "en": "Separated by commas: a train station by its 3-letter code (EUS), a bus stop by its ATCO code (bus:490000077E). Optional filter after @ (trains: one calling point, EUS@MAN; buses: lines, bus:490000077E@73|N73) and device name after : (EUS@MAN:Commute). The Search button below finds the codes.",
+        "fr": "Séparés par des virgules : une gare par son code de 3 lettres (EUS), un arrêt de bus par son code ATCO (bus:490000077E). Filtre facultatif après @ (trains : une gare desservie, EUS@MAN ; bus : des lignes, bus:490000077E@73|N73) et nom de l’appareil après : (EUS@MAN:Trajet). Le bouton Rechercher ci-dessous trouve les codes."
+      },
+      "required": false,
+      "placeholder": {
+        "en": "EUS@MAN:Commute, bus:490000077E@73",
+        "fr": "EUS@MAN:Trajet, bus:490000077E@73"
+      }
+    },
+    {
+      "key": "departures",
+      "type": "number",
+      "label": {
+        "en": "Departures listed per device",
+        "fr": "Départs listés par appareil"
+      },
+      "required": false,
+      "default": 3,
+      "min": 1,
+      "max": 5
+    },
+    {
+      "key": "refresh_minutes",
+      "type": "number",
+      "label": {
+        "en": "Shortest refresh interval (min)",
+        "fr": "Intervalle de rafraîchissement minimal (min)"
+      },
+      "description": {
+        "en": "Stretched automatically so the reads fit in the daily budget.",
+        "fr": "Allongé automatiquement pour que les lectures tiennent dans le budget du jour."
+      },
+      "required": false,
+      "default": 60,
+      "min": 5,
+      "max": 1440
+    },
+    {
+      "key": "daily_requests",
+      "type": "number",
+      "label": {
+        "en": "Requests allowed per day (your plan)",
+        "fr": "Requêtes permises par jour (votre offre)"
+      },
+      "description": {
+        "en": "30 on the free plan. Counted over a rolling 24 h, every request included (searches, failures).",
+        "fr": "30 avec l’offre gratuite. Compté sur 24 h glissantes, toutes les requêtes comprises (recherches, échecs)."
+      },
+      "required": false,
+      "default": 30,
+      "min": 1,
+      "max": 100000
+    },
+    {
+      "key": "active_from",
+      "type": "number",
+      "label": {
+        "en": "Active from (hour, UK time)",
+        "fr": "Actif à partir de (heure du Royaume-Uni)"
+      },
+      "required": false,
+      "default": 6,
+      "min": 0,
+      "max": 23
+    },
+    {
+      "key": "active_to",
+      "type": "number",
+      "label": {
+        "en": "Active until (hour, UK time)",
+        "fr": "Actif jusqu’à (heure du Royaume-Uni)"
+      },
+      "description": {
+        "en": "No automatic read outside these hours (an until hour below the from hour runs past midnight).",
+        "fr": "Aucune lecture automatique en dehors de ces heures (une heure de fin inférieure à l’heure de début passe minuit)."
+      },
+      "required": false,
+      "default": 23,
+      "min": 1,
+      "max": 24
+    },
+    {
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "label": {
+        "en": "Language of the device texts",
+        "fr": "Langue des textes des appareils"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "en",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "refresh_now",
+      "label": {
+        "en": "Refresh now",
+        "fr": "Actualiser"
+      },
+      "timeout_seconds": 60
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "search_stops",
+      "label": {
+        "en": "Search a station or stop",
+        "fr": "Rechercher une gare ou un arrêt"
       },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
+          "key": "query",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Name of the station or stop",
+            "fr": "Nom de la gare ou de l’arrêt"
+          },
+          "placeholder": {
+            "en": "Euston",
+            "fr": "Euston"
+          },
           "required": true
         }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
       ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

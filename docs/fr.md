@@ -1,67 +1,104 @@
-# Template de démonstration
+# Transports du Royaume-Uni pour Gladys (non officiel)
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Les départs en direct des gares et arrêts de bus du Royaume-Uni dans Gladys,
+via [TransportAPI](https://developer.transportapi.com/), avec votre propre
+compte gratuit.
 
-## Ce que vous obtenez
+> Intégration non officielle, sans lien avec TransportAPI (Placr Ltd) ni avec
+> aucun opérateur de trains ou de bus, et non approuvée par eux. TransportAPI
+> est un nom commercial de Placr Ltd. Données : source: transportapi.com, et
+> les sources citées sur sa [page Credits](https://www.transportapi.com/credits/).
+>
+> Jamais testée avec un vrai compte TransportAPI : développée et testée contre
+> un faux serveur local construit d'après la documentation publique de
+> TransportAPI.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## 1. Obtenir vos clés
 
-## Configuration
+1. Créez un compte gratuit sur
+   [developer.transportapi.com](https://developer.transportapi.com/signup).
+2. Ouvrez votre application et copiez son **app_id** et son **app_key**.
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+L'offre gratuite permet **30 requêtes par jour**. Chaque gare ou arrêt suivi
+coûte une requête par lecture, et chaque recherche aussi.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## 2. Configurer
 
-## Actions
+| Champ                      | Rôle                                                                                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| app_id, app_key            | Vos identifiants TransportAPI. L'app_key est gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à TransportAPI (dans un en-tête de requête, jamais dans une URL). |
+| Gares et arrêts            | 5 au plus, séparés par des virgules (voir ci-dessous).                                                                                                                              |
+| Départs listés             | 1 à 5 départs dans le texte « Prochains départs ».                                                                                                                                  |
+| Intervalle minimal         | 60 min par défaut ; allongé pour que la journée tienne dans le budget.                                                                                                              |
+| Requêtes permises par jour | 30 avec l'offre gratuite ; à augmenter seulement si votre offre le permet.                                                                                                          |
+| Actif de / jusqu'à         | Heures du Royaume-Uni avec lectures automatiques (6 à 23 par défaut ; 22 à 6 passe minuit).                                                                                         |
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Entrées du champ des gares et arrêts :
 
-## Scènes
+- `EUS` : London Euston, tous les trains (code de gare de 3 lettres) ;
+- `EUS@MAN` : les trains d'Euston qui desservent Manchester Piccadilly ;
+- `bus:490000077E` : un arrêt de bus (son code ATCO) ;
+- `bus:490000077E@73|N73` : seulement les lignes 73 et N73 ;
+- `EUS@MAN:Trajet` : le texte après le dernier `:` nomme l'appareil.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Le bouton **Rechercher une gare ou un arrêt** liste les codes trouvés (une
+requête ; une fois par minute au plus).
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+Enregistrez, puis ouvrez l'onglet **Découverte** et ajoutez les appareils.
 
-## Tableau de bord
+## 3. Appareils
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+| Fonctionnalité                  | Valeur                                                             |
+| ------------------------------- | ------------------------------------------------------------------ |
+| Prochain départ (min)           | Minutes avant le prochain départ non supprimé.                     |
+| Retard du prochain départ (min) | Son retard (négatif : en avance).                                  |
+| Prochain départ                 | Heure, ligne ou opérateur, destination, quai, heure prévue.        |
+| Prochains départs               | Les prochains départs, les supprimés marqués.                      |
+| Données                         | Heure de lecture du tableau (heure du Royaume-Uni) et attribution. |
 
-## Dépannage
+**999 veut dire inconnu** : pas encore de lecture, identifiants refusés,
+source en panne, lecture de plus de 6 h, ou plus aucun départ dans la dernière
+lecture ; les textes disent lequel. Un retard vaut 999 quand le tableau n'a
+pas d'information en temps réel pour ce départ (il n'est jamais affiché 0).
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Le compte à rebours avance chaque minute sans requête : il est calculé à
+partir des heures de départ de la dernière lecture.
+
+## 4. Le budget du jour
+
+- Chaque requête (lectures, recherches, échecs, délais dépassés) est comptée
+  sur 24 h glissantes dans `/data`, avant son départ, et n'est jamais rendue.
+- Les lectures automatiques s'arrêtent 4 requêtes avant la limite du jour (moins
+  sous une limite de 20, aucune sous 5) : cette réserve est laissée aux boutons.
+- L'intervalle de chaque appareil est celui configuré, allongé pour que tous
+  les appareils, lus pendant les heures actives, tiennent : avec 30 par jour
+  et 6 à 23 h, un appareil est lu toutes les 60 min, deux toutes les 79 min,
+  trois toutes les 118 min.
+- Un redémarrage ne relit pas avant la fin de l'intervalle depuis le dernier
+  essai.
+- Si `/data` est illisible ou non inscriptible, 2 requêtes par 24 h au plus
+  partent en attendant ; un fichier illisible n'est jamais écrasé (un fichier
+  corrompu est mis de côté après 24 h).
+- **Actualiser** lit tous les appareils d'un coup, une fois par 15 minutes au
+  plus, dans le budget.
+
+## 5. Erreurs
+
+| Réponse                               | Ce que fait l'intégration                                                                                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 401                                   | Identifiants refusés : aucune requête automatique tant que vous n'en enregistrez pas d'autres ; le bouton « Actualiser » fait un essai, et un succès lève le refus.                                    |
+| 403                                   | Limite de l'offre : tout le compte se met en pause (1 h, doublée jusqu'à 6 h, ou le `Retry-After`).                                                                                                    |
+| 429                                   | Trop rapide : tout le compte se met en pause (1 min doublée, ou le `Retry-After`, 6 h au plus).                                                                                                        |
+| 5xx, délai dépassé, réponse illisible | Cette gare ou cet arrêt se met en pause (5 min, doublées jusqu'à 6 h) ; après 3 échecs ou 5 minutes, il affiche « Inconnu » / 999 jusqu'à la prochaine bonne lecture. Les autres appareils continuent. |
+| 404, 400, 422                         | Code inconnu ou mal formé : cet appareil se met en pause 1 h (doublée).                                                                                                                                |
+
+Un 401 lors d'une recherche n'est pas pris pour un refus des identifiants.
+
+## 6. Limites
+
+- Les heures sont celles du Royaume-Uni.
+- Trains : une gare desservie par entrée. Bus : filtre sur le nom de ligne.
+- Les départs au-delà de la fenêtre de 2 heures de TransportAPI ne sont pas
+  listés.
+- TransportAPI peut modifier ou arrêter son offre gratuite (préavis de 30
+  jours dans ses conditions).
